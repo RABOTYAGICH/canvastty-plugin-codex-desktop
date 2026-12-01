@@ -114,7 +114,7 @@ async function refresh() {
     return;
   }
   const all = await host.desktopWindows.list();
-  candidates = all.filter((item) => /^(codex|chatgpt)$/i.test(item.process));
+  candidates = all;
   elements.windows.replaceChildren();
   for (const item of candidates) {
     const option = document.createElement("option");

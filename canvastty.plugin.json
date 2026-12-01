@@ -2,14 +2,14 @@
   "apiVersion": 1,
   "id": "com.bbutterm.codex-desktop",
   "name": "Codex Desktop",
-  "version": "0.1.0",
-  "description": "Embed an already running Codex or ChatGPT desktop window inside a CanvasTTY canvas card on Windows.",
-  "description.ru": "Окно запущенного Codex или ChatGPT Desktop внутри карточки канваса CanvasTTY на Windows.",
+  "version": "0.2.0",
+  "description": "Embed and restore a running desktop application window inside a CanvasTTY canvas card on Windows.",
+  "description.ru": "Встраивание и восстановление окна запущенного приложения внутри карточки CanvasTTY на Windows.",
   "author": "fatalbazuka",
   "homepage": "https://github.com/fatalbazuka/canvastty-plugin-codex-desktop",
   "platforms": ["canvastty"],
   "minHostVersion": "1.8.5",
-  "permissions": ["desktop:embed"],
+  "permissions": ["desktop:embed", "storage"],
   "contributions": [
     {
       "id": "codex-desktop-launcher",

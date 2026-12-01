@@ -21,11 +21,11 @@ const copy = {
     running: "Embedded",
     loading: "Loading…",
     empty:
-      "Start Codex or ChatGPT Desktop, then press Refresh. Its window will appear here. Returning it to the desktop does not close the app.",
-    missing: "No Codex or ChatGPT desktop window found.",
+      "Start the desktop application, then press Refresh. The selected window will be remembered for the next launch. Returning it to the desktop does not close the app.",
+    missing: "No desktop window found.",
     unsupported:
-      "This plugin needs the desktop:embed SDK extension and a Windows host. Update CanvasTTY to a build with native window support.",
-    home: "Open the Codex Desktop canvas card.",
+      "This plugin needs the desktop:embed and storage SDK capabilities and a Windows host. Update CanvasTTY to a build with native window support.",
+    home: "Open the desktop canvas card.",
     error: "Could not access the desktop window.",
   },
   ru: {
@@ -37,11 +37,11 @@ const copy = {
     running: "Встроено",
     loading: "Загрузка…",
     empty:
-      "Запустите Codex или ChatGPT Desktop и нажмите «Обновить». Его окно появится здесь. Возврат на рабочий стол не закрывает приложение.",
-    missing: "Окно Codex или ChatGPT Desktop не найдено.",
+      "Запустите приложение и нажмите «Обновить». Выбранное окно сохранится до следующего запуска. Возврат на рабочий стол не закрывает приложение.",
+    missing: "Окна приложений не найдены.",
     unsupported:
-      "Плагину нужны расширение SDK desktop:embed и Windows. Обновите CanvasTTY до сборки со встраиванием окон.",
-    home: "Открыть карточку Codex Desktop в канвасе.",
+      "Плагину нужны SDK desktop:embed и storage, а также Windows. Обновите CanvasTTY до сборки со встраиванием окон.",
+    home: "Открыть карточку приложения в канвасе.",
     error: "Не удалось получить доступ к окну приложения.",
   },
 };
@@ -52,14 +52,17 @@ let locale = "en",
   candidates = [],
   timer = null,
   visible = true,
-  initialized = false;
+  initialized = false,
+  savedWindow = null;
 const text = () => copy[locale];
 const supports = () =>
   Boolean(
     host?.desktopWindows?.list &&
       host.desktopWindows.attach &&
       host.desktopWindows.detach &&
-      host.desktopWindows.status,
+      host.desktopWindows.status &&
+      host.storage?.get &&
+      host.storage?.set,
   );
 function render() {
   document.body.dataset.home = String(home);
@@ -80,7 +83,7 @@ function render() {
   elements.windows.hidden = home || attached;
   elements.windows.setAttribute(
     "aria-label",
-    locale === "ru" ? "Окно Codex Desktop" : "Codex desktop window",
+    locale === "ru" ? "Окно приложения" : "Desktop application window",
   );
   elements.attach.disabled = busy || !candidates.length || !supports();
   elements.message.textContent = home
@@ -108,13 +111,22 @@ async function action(callback) {
     render();
   }
 }
+function sameWindow(item, saved) {
+  return item.process === saved?.process && item.title === saved?.title;
+}
+async function restoreWindow() {
+  if (attached || !savedWindow) return;
+  const matches = candidates.filter((item) => sameWindow(item, savedWindow));
+  if (matches.length !== 1) return;
+  await host.desktopWindows.attach(matches[0].id, 104);
+  attached = true;
+}
 async function refresh() {
   if (!supports()) {
     render();
     return;
   }
-  const all = await host.desktopWindows.list();
-  candidates = all;
+  candidates = await host.desktopWindows.list();
   elements.windows.replaceChildren();
   for (const item of candidates) {
     const option = document.createElement("option");
@@ -126,6 +138,7 @@ async function refresh() {
     elements.error.textContent = text().missing;
     elements.error.hidden = false;
   }
+  await restoreWindow();
 }
 function schedule() {
   if (timer !== null) clearTimeout(timer);
@@ -151,8 +164,11 @@ elements.attach.addEventListener(
   "click",
   () =>
     void action(async () => {
+      const selected = candidates.find((item) => item.id === elements.windows.value);
       await host.desktopWindows.attach(elements.windows.value, 104);
       attached = true;
+      savedWindow = selected ? { process: selected.process, title: selected.title } : null;
+      await host.storage.set("selectedWindow", savedWindow);
       schedule();
     }),
 );
@@ -162,6 +178,8 @@ elements.detach.addEventListener(
     void action(async () => {
       await host.desktopWindows.detach();
       attached = false;
+      savedWindow = null;
+      await host.storage.set("selectedWindow", null);
       await refresh();
     }),
 );
@@ -173,7 +191,12 @@ host.onContext((context) => {
   render();
   if (!initialized) {
     initialized = true;
-    if (!home) void action(refresh).finally(schedule);
+    if (!home) {
+      void action(async () => {
+        savedWindow = await host.storage.get("selectedWindow");
+        await refresh();
+      }).finally(schedule);
+    }
   }
 });
 host.onVisibilityChange?.((state) => {

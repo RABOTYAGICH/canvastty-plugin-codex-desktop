@@ -4,8 +4,8 @@
 
 Independent plugin by [**fatalbazuka**](https://github.com/fatalbazuka), inspired by
 [Hermes HUD](https://github.com/howdeploy/canvastty-plugin-hermes-hud).
-It embeds a real, already running Codex/ChatGPT desktop window inside a canvas
-card on Windows. The optional HOME widget opens that card.
+It embeds a real, already running desktop application window inside a canvas
+card on Windows, including MuMu and scrcpy. The optional HOME widget opens that card.
 
 ## Requirements and installation
 
@@ -17,7 +17,7 @@ card on Windows. The optional HOME widget opens that card.
 
 Install this directory as a developer plugin or publish its contents as the root
 of [`fatalbazuka/canvastty-plugin-codex-desktop`](https://github.com/fatalbazuka/canvastty-plugin-codex-desktop), then inspect that repository in
-Settings → Plugins. Review the **desktop window embedding** permission. No npm
+Settings → Plugins. Review the **desktop window embedding** and **storage** permissions. No npm
 installation, native plugin service, credentials or network permission is needed.
 
 Open the Codex Desktop canvas contribution (or its HOME widget), start the desktop
@@ -38,7 +38,10 @@ canvas and card chrome; wheel and keyboard inside Codex belong to Codex.
 An embedded native window is hidden when its card is offscreen, semantically
 collapsed, behind another canvas surface, or covered by a host modal/menu. Opening
 the desktop app's own dialogs may still create separate desktop windows.
-There is no automatic attachment on restore: selection is explicit each time.
+The plugin remembers the selected process name and window title in sandboxed storage.
+On restore it requests fresh opaque window IDs and automatically attaches only one exact match.
+HWNDs are never persisted. Explicitly returning the window to the desktop clears the selection;
+closing the card preserves it. One selection is stored for the plugin.
 
 MIT. The host implementation and tests live in CanvasTTY; this package contains
 only static sandboxed HTML, CSS and JavaScript.
